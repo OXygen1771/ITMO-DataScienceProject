@@ -121,3 +121,10 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+
+
+### Obsidian.md
+.obsidian/themes
+.obsidian/workspace.json
+.obsidian/appearance.json
+.obsidian/app.json
