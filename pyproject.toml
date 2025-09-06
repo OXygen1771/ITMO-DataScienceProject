@@ -5,3 +5,8 @@ description = "Проект по Хранению и Обработке Данн
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff>=0.12.12",
+]
