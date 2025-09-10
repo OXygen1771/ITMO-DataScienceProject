@@ -128,3 +128,7 @@ venv.bak/
 .obsidian/workspace.json
 .obsidian/appearance.json
 .obsidian/app.json
+
+
+### PostgreSQL
+data
