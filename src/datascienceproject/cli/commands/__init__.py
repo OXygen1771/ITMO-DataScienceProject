@@ -1,1 +1,1 @@
-from .db_cmd import db_cmd
+from .localdb import localdb_cmd

@@ -6,22 +6,22 @@ from rich import print
 from ..panels import *
 from ...db_control import db_status
 
-db_cmd: typer.Typer = typer.Typer()
+localdb_cmd: typer.Typer = typer.Typer()
 
 
-@db_cmd.command()
+@localdb_cmd.command()
 def start() -> None:
 	print("Database starting...")
 	time.sleep(3)
 	print("Database started!")
 
-@db_cmd.command()
+@localdb_cmd.command()
 def stop() -> None:
 	print("Database stopping...")
 	time.sleep(3)
 	print("Database stopped!")
 
-@db_cmd.command()
+@localdb_cmd.command()
 def status() -> None:
 	status_code: int = db_status()
 	match status_code:
