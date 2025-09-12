@@ -4,26 +4,46 @@ import typer
 from rich import print
 
 from ..panels import *
-from ...db_control import db_status
+from ...db_control import *
 
 localdb_cmd: typer.Typer = typer.Typer()
 
 
 @localdb_cmd.command()
 def start() -> None:
-	print("Database starting...")
-	time.sleep(3)
-	print("Database started!")
+	if is_running():
+		print(ErrorPanel("Database is already running. Re-running is not yet supported."))
+		return
+
+	status_code: int | Exception = db_start()
+	match status_code:
+		case 0:
+			print(OKPanel("Database started successfully in specified PGDATA.", subtitle=f"Exit code: {status_code}"))
+		case _:
+			text = f"An unexpected error occurred!"
+			text += "" if type(status_code) is int else f"\n[bold red]Error[/bold red]:\n{status_code}"
+			subtitle = f"Exit code: {status_code}" if type(status_code) is int else None
+			print(ErrorPanel(text, subtitle=subtitle))
+			raise typer.Exit(code=status_code)
+
 
 @localdb_cmd.command()
 def stop() -> None:
-	print("Database stopping...")
-	time.sleep(3)
-	print("Database stopped!")
+	if not is_running():
+		print(ErrorPanel("Database is currently not running."))
+
+	status_code: int | Exception = db_stop()
+	match status_code:
+		case 0:
+			print(OKPanel("Database stopped successfully.", subtitle=f"Exit code: {status_code}"))
+		case _:
+			print(ErrorPanel(f"An unexpected error occurred!\n[bold red]Error[/bold red]:\n{status_code}"))
+			raise typer.Exit(code=status_code)
+
 
 @localdb_cmd.command()
 def status() -> None:
-	status_code: int = db_status()
+	status_code: int | Exception = db_status()
 	match status_code:
 		case 0:
 			print(OKPanel("Database is running!", subtitle=f"Exit code: {status_code}"))
@@ -32,4 +52,8 @@ def status() -> None:
 		case 4:
 			print(ErrorPanel("PGDATA is inaccessible or invalid!", subtitle=f"Exit code: {status_code}"))
 		case _:
-			typer.Exit(code=status_code)
+			text = f"An unexpected error occurred!"
+			text += "" if type(status_code) is int else f"\n[bold red]Error[/bold red]:\n{status_code}"
+			subtitle = f"Exit code: {status_code}" if type(status_code) is int else None
+			print(ErrorPanel(text, subtitle=subtitle))
+			raise typer.Exit(code=status_code)
