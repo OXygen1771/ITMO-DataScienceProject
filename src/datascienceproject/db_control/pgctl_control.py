@@ -11,6 +11,13 @@ PGDATA_PATH = os.getenv('PGDATA_PATH')
 
 
 def db_start() -> int | Exception:
+	"""
+	Starts a local Postgres database process with the specified PG_CTL and PGDATA.
+	By default, creates a logfile inside the PGDATA directory.
+
+	:return: Zero exit code or an Exception
+	:rtype: int | Exception
+	"""
 	try:
 		command = [
 			"cmd.exe",
@@ -40,6 +47,12 @@ def db_start() -> int | Exception:
 
 
 def db_stop() -> int | Exception:
+	"""
+	Stops the local Postgres database process.
+
+	:return: Zero exit code or an Exception
+	:rtype: int | Exception
+	"""
 	try:
 		command = [
 			PG_CTL_PATH, "-D", PGDATA_PATH, "stop",
@@ -53,6 +66,12 @@ def db_stop() -> int | Exception:
 
 
 def db_status() -> int | Exception:
+	"""
+	Gets the status of the local Postgres database process using PG_CTL.
+
+	:return: Either an exit code (0 if running, 3 if not running, 4 if PGDATA is invalid) or an Exception
+	:rtype: int | Exception
+	"""
 	try:
 		command: list[str] = [
 			PG_CTL_PATH, "-D", PGDATA_PATH, "status"
@@ -71,5 +90,10 @@ def db_status() -> int | Exception:
 		return e  # TODO: handle exceptions in a better way
 
 def is_running() -> bool:
+	"""Checks if the local Postgres database process is running by running db_status().
+
+	:return: True if running, False otherwise
+	:rtype: bool
+	"""
 	return db_status() == 0
 

@@ -6,11 +6,16 @@ from rich import print
 from ..panels import *
 from ...db_control import *
 
-localdb_cmd: typer.Typer = typer.Typer()
+localdb_cmd: typer.Typer = typer.Typer(
+	help="Control the local Postgres database."
+)
 
 
 @localdb_cmd.command()
 def start() -> None:
+	"""
+	Start a local Postgres database process with a specified PG_CTL and PGDATA variables.
+	"""
 	if is_running():
 		print(ErrorPanel("Database is already running. Re-running is not yet supported."))
 		return
@@ -29,6 +34,9 @@ def start() -> None:
 
 @localdb_cmd.command()
 def stop() -> None:
+	"""
+	Stop an already running local Postgres database process.
+	"""
 	if not is_running():
 		print(ErrorPanel("Database is currently not running."))
 
@@ -43,6 +51,9 @@ def stop() -> None:
 
 @localdb_cmd.command()
 def status() -> None:
+	"""
+	Check the status of the local Postgres database process.
+	"""
 	status_code: int | Exception = db_status()
 	match status_code:
 		case 0:
