@@ -20,7 +20,6 @@ def db_start() -> int | Exception:
 	"""
 	try:
 		command = [
-			"cmd.exe",
 			PG_CTL_PATH, "-D", PGDATA_PATH,
 			"-l", os.path.join(PGDATA_PATH, "log.txt"), "start",
 		]
@@ -30,14 +29,14 @@ def db_start() -> int | Exception:
 			command,
 			stdout=sys.stdout, stderr=sys.stderr, stdin=sys.stdin,
 			text=True,
-			creationflags=subprocess.CREATE_NEW_CONSOLE,
+			creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW,
 		)
 
 		# Let it start up
 		sleep(3)
 
 		# No exit code = process running
-		if process.poll() is None:
+		if process.poll() in [None, 0]:
 			return 0
 		else:
 			stdout, stderr = process.communicate()
