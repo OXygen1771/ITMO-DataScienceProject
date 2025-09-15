@@ -6,6 +6,10 @@ Screen {
 	padding: 1;
 }
 
+#all-tabs {
+	height: 100%;
+}
+
 .localdb-grid {
 	layout: grid;
 	grid-size: 2;
@@ -15,7 +19,7 @@ Screen {
 
 .localdb-info,
 .localdb-status {
-	border: solid $panel;
+	border: round $panel;
 	padding: 1 1;
 	box-sizing: border-box;
 	background: transparent;
