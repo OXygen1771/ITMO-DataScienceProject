@@ -3,7 +3,7 @@ import asyncio
 from textual.app import ComposeResult
 from textual.widgets import DataTable, Static, TabbedContent, TabPane
 
-from ..db_control import ConnectionContextManager, DBClient
+from ..db_control import DBClient
 
 
 class DBViewTab(Static):
@@ -36,22 +36,3 @@ class DBViewTab(Static):
 
 	async def _load_table(self, table: str, dt: DataTable) -> None:
 		...
-
-	@staticmethod
-	def _get_table_names() -> list[str] | None:
-		with ConnectionContextManager() as con:
-			cur = con.cursor()
-			cur.execute(
-				"""
-				SELECT table_name
-				FROM information_schema.tables
-				WHERE table_schema = 'public'
-					AND table_type = 'BASE TABLE';
-				"""
-			)
-			return [row[0] for row in cur.fetchall()]
-		return None
-
-	def _fetch_rows(self, table: str):
-		...
-
