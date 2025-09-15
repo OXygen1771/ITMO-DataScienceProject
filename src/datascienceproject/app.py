@@ -4,6 +4,8 @@ import os
 from textual.app import App, ComposeResult
 from textual.widgets import Header, Footer, TabbedContent, TabPane
 
+from datascienceproject.tabs import DBViewTab
+
 load_dotenv()
 
 class DBApp(App):
@@ -21,11 +23,14 @@ class DBApp(App):
 		yield Header()
 		yield Footer()
 
-		with TabbedContent():
+		with TabbedContent(id="all-tabs"):
 			if os.getenv('USE_LOCAL_DB').lower() == 'true':
 				from .tabs import LocalDBTab
 				with TabPane("Local DB", classes="tab", id="localdb-tab"):
 					yield LocalDBTab()
+
+			with TabPane("DB View", classes="tab", id="dbview-tab"):
+				yield DBViewTab()
 
 	def on_mount(self):
 		self.theme = "catppuccin-mocha"

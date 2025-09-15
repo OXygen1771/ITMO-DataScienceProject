@@ -35,16 +35,17 @@ class ConnectionContextManager:
 		:rtype: psycopg2.connection?
 		"""
 
-		# try:
-		conn: psycopg2.extensions.connection | None = psycopg2.connect(
-			host=os.getenv(self.__env_var_names['host']),
-			port=os.getenv(self.__env_var_names['port']),
-			user=os.getenv(self.__env_var_names['user']),
-			password=os.getenv(self.__env_var_names['password']),
-			dbname=os.getenv(self.__env_var_names['dbname']),
-		)
-		# except psycopg2.OperationalError:
-			# conn = None
+		try:
+			conn: psycopg2.extensions.connection | None = psycopg2.connect(
+				host=os.getenv(self.__env_var_names['host']),
+				port=os.getenv(self.__env_var_names['port']),
+				user=os.getenv(self.__env_var_names['user']),
+				password=os.getenv(self.__env_var_names['password']),
+				dbname=os.getenv(self.__env_var_names['dbname']),
+			)
+		except psycopg2.OperationalError:
+			conn = None
+
 		self._connection = conn
 		return self._connection
 
@@ -54,9 +55,9 @@ class ConnectionContextManager:
 		:return: True if the connection was closed successfully
 		:rtype: bool
 		"""
-		# if self._connection is not None:
-		self._connection.close()
-		self._connection = None
+		if self._connection is not None:
+			self._connection.close()
+			self._connection = None
 
 		return True
 

@@ -27,11 +27,7 @@ class LocalDBTab(Static):
 				yield Button(id="localdb-startstop-button")
 
 	async def on_mount(self) -> None:
-		button = self.query_one("#localdb-startstop-button", Button)
-		button.active_effect_duration = 2
-
-		await self._update_button(button)
-		self.set_interval(10, self._refresh_status)
+		self.call_after_refresh(self._setup_button)
 
 	async def on_button_pressed(self, event: Button.Pressed):
 		if self.query_one(Button).id != "localdb-startstop-button":
@@ -66,6 +62,13 @@ class LocalDBTab(Static):
 
 		await self._update_button(event.button)
 
+	async def _setup_button(self) -> None:
+		button = self.query_one("#localdb-startstop-button", Button)
+		button.active_effect_duration = 2
+
+		await self._update_button(button)
+		self.set_interval(20, self._refresh_status)
+
 	async def _update_button(self, button: Button) -> None:
 		"""Updates the button label and color.
 
@@ -86,7 +89,6 @@ class LocalDBTab(Static):
 			button.label = "▶ Start"
 
 	async def _refresh_status(self) -> None:
-		"""Refreshes reactive status variable based on db_status().
-		"""
+		"""Refreshes reactive status variable based on db_status()."""
 
 		self.status = await async_db_status()
