@@ -3,18 +3,28 @@ import asyncio
 from textual.app import ComposeResult
 from textual.widgets import DataTable, Static, TabbedContent, TabPane
 
-from ..db_control import ConnectionContextManager
+from ..db_control import ConnectionContextManager, DBClient
 
 
 class DBViewTab(Static):
+	def __init__(self, client: DBClient, *args, **kwargs) -> None:
+		super().__init__(*args, **kwargs)
+		self.client = client
+
 	def compose(self) -> ComposeResult:
 		yield TabbedContent(id="db-tabs")
 
 	async def on_mount(self) -> None:
-		self.call_after_refresh(self._create_tabs)
+		asyncio.create_task(self._wait_for_connection())
+
+	async def _wait_for_connection(self) -> None:
+		await self.client.connected_event.wait()
+		await self._create_tabs()
 
 	async def _create_tabs(self) -> None:
-		tables: list[str] | None = await asyncio.create_task(asyncio.to_thread(self._get_table_names))
+		# tables: list[str] | None = await asyncio.create_task(asyncio.to_thread(self._get_table_names))
+		tables: list[str] | None = await self.client.fetch_tables()
+
 		if tables is None:
 			return
 

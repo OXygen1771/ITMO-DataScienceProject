@@ -4,7 +4,7 @@ from textual.reactive import reactive
 from textual.widgets import Button, Static
 
 from ..db_control import async_db_status, db_start, db_stop
-from ..widgets import StatusText
+from ..widgets import LocalStatusText
 
 
 class LocalDBTab(Static):
@@ -17,7 +17,7 @@ class LocalDBTab(Static):
 		with Grid(classes="localdb-grid"):
 			with Vertical(classes="localdb-status"):
 				yield Static("Status", id="localdb-status-label")
-				yield StatusText(id="localdb-status-text").data_bind(LocalDBTab.status)
+				yield LocalStatusText(id="localdb-status-text").data_bind(LocalDBTab.status)
 
 			with Vertical(classes="localdb-info"):
 				yield Static("Database Info", id="localdb-info-label")

@@ -6,7 +6,7 @@ from rich.text import Text
 from ..db_control import async_db_status
 
 
-class StatusDependent(Widget):
+class LocalStatusDependent(Widget):
 	"""Base Textual Widget with reactive components to create widgets that rely
 	on the local database status.
 	"""
@@ -38,7 +38,7 @@ class StatusDependent(Widget):
 		self.status_text = self.text_mapping.get(new_status, f"⚠ Код {new_status}")
 		self.styles.color = self.status_colors.get(new_status, "white")
 
-class StatusText(Static, StatusDependent):
+class LocalStatusText(Static, LocalStatusDependent):
 	"""Custom widget that supports displaying database status"""
 
 	status_colors: dict[int, str] = {

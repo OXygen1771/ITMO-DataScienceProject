@@ -6,8 +6,14 @@ Screen {
 	padding: 1;
 }
 
+#connection-status {
+	text-align: center;
+	height: 1fr;
+	padding: 1 0 0 0;
+}
+
 #all-tabs {
-	height: 100%;
+	height: 9fr;
 }
 
 .localdb-grid {
