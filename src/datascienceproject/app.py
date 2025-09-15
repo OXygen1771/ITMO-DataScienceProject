@@ -15,7 +15,7 @@ class DBApp(App):
 	BINDINGS = [
 		("q", "quit", "Выход"),
 	]
-	CSS_PATH = "grid.tcss"
+	CSS_PATH = "styles/grid.tcss"
 
 	def compose(self) -> ComposeResult:
 		yield Header()
