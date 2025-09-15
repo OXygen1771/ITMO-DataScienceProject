@@ -1,8 +1,8 @@
 from time import sleep
 from dotenv import load_dotenv
 import os
-import sys
 import subprocess
+import asyncio
 
 load_dotenv()
 
@@ -27,7 +27,7 @@ def db_start() -> int | Exception:
 		# redirect stdout and stderr to PIPE to capture and pipe output
 		process: subprocess.Popen = subprocess.Popen(
 			command,
-			stdout=sys.stdout, stderr=sys.stderr, stdin=sys.stdin,
+			stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE,
 			text=True,
 			creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW,
 		)
@@ -38,9 +38,10 @@ def db_start() -> int | Exception:
 		# No exit code = process running
 		if process.poll() in [None, 0]:
 			return 0
-		else:
-			stdout, stderr = process.communicate()
-			return Exception(stderr)
+
+		stdout, stderr = process.communicate()
+		return Exception(stderr)
+
 	except Exception as e:
 		return e
 
@@ -96,3 +97,20 @@ def is_running() -> bool:
 	"""
 	return db_status() == 0
 
+
+async def async_db_status() -> int | Exception:
+	"""An asynchronous wrapper around db_status().
+
+	:return: Either an exit code (0 if running, 3 if not running, 4 if PGDATA is invalid) or an Exception
+	:rtype: int | Exception
+	"""
+	return await asyncio.to_thread(db_status)
+
+
+async def async_is_running() -> bool:
+	"""An asynchronous wrapper around is_running().
+
+	:return: True if running, False otherwise
+	:rtype: bool
+	"""
+	return await asyncio.to_thread(is_running)

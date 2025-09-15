@@ -1,0 +1,49 @@
+Screen {
+	align: center middle;
+}
+
+.tab {
+	padding: 1;
+}
+
+.localdb-grid {
+	layout: grid;
+	grid-size: 2;
+	grid-columns: 1fr 3fr;
+	grid-gutter: 1;
+}
+
+.localdb-info,
+.localdb-status {
+	border: solid $panel;
+	padding: 1 1;
+	box-sizing: border-box;
+	background: transparent;
+}
+
+.localdb-info {
+	row-span: 2;
+}
+
+#localdb-info-label,
+#localdb-status-label {
+	text-style: bold;
+	text-align: center;
+	margin-bottom: 1;
+}
+
+#localdb-status-text {
+	text-align: center;
+	text-style: reverse bold;
+}
+
+#localdb-startstop-button {
+	align: center middle;
+	width: auto;
+	border: none;
+	text-align: center;
+	padding: 1 1;
+	text-style: bold;
+	color: white;
+}
+
