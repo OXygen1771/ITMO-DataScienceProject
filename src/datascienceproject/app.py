@@ -2,11 +2,14 @@ from dotenv import load_dotenv
 import os
 
 from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, Label, TabbedContent, TabPane
+from textual.widgets import Header, Footer, TabbedContent, TabPane
 
 load_dotenv()
 
 class DBApp(App):
+	"""TUI app with tabs to control the database and use the taxi service.
+	"""
+
 	TITLE = "ITMO Data Science Project"
 
 	BINDINGS = [

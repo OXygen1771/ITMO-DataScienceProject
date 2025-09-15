@@ -7,6 +7,10 @@ from ..db_control import async_db_status
 
 
 class StatusDependent(Widget):
+	"""Base Textual Widget with reactive components to create widgets that rely
+	on the local database status.
+	"""
+
 	status: reactive[int] = reactive(3)
 	status_text: reactive[str] = reactive("Not running")
 	status_colors: dict[int, str] = {

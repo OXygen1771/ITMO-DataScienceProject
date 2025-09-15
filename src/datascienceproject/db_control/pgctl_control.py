@@ -58,7 +58,7 @@ def db_stop() -> int | Exception:
 			PG_CTL_PATH, "-D", PGDATA_PATH, "stop",
 		]
 		subprocess.run(command, check=True)
-		return 0
+		return 0  # Stopped successfully
 	except subprocess.CalledProcessError as e:
 		return e
 	except Exception as e:
