@@ -135,7 +135,7 @@ class DBClient:
 			conn: psycopg2.extensions.connection = self._get_conn()
 			cur: psycopg2.extensions.cursor = conn.cursor()
 
-			query: sql.Composed = sql.SQL("SELECT * FROM {}").format(table=sql.Identifier(table))
+			query: sql.Composed = sql.SQL("SELECT * FROM {table}").format(table=sql.Identifier(table))
 			cur.execute(query)
 
 			columns = [desc[0] for desc in cur.description]
