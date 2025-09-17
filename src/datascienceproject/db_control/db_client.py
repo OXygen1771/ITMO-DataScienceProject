@@ -1,4 +1,4 @@
-from typing import Callable
+from collections.abc import Callable
 
 from dotenv import load_dotenv
 import os
@@ -6,6 +6,7 @@ import os
 import asyncio
 
 import psycopg2
+from psycopg2 import sql
 from psycopg2.pool import ThreadedConnectionPool
 
 
@@ -112,8 +113,8 @@ class DBClient:
 
 	async def fetch_tables(self) -> list[str] | None:
 		def _fetch_tables_sync() -> list[str] | None:
-			conn = self._get_conn()
-			cur = conn.cursor()
+			conn: psycopg2.extensions.connection = self._get_conn()
+			cur: psycopg2.extensions.cursor = conn.cursor()
 
 			cur.execute("""
 					SELECT table_name
@@ -128,3 +129,21 @@ class DBClient:
 			return tables
 
 		return await asyncio.to_thread(_fetch_tables_sync)
+
+	async def fetch_rows(self, table: str):
+		def _fetch_rows_sync():
+			conn: psycopg2.extensions.connection = self._get_conn()
+			cur: psycopg2.extensions.cursor = conn.cursor()
+
+			query: sql.Composed = sql.SQL("SELECT * FROM {}").format(table=sql.Identifier(table))
+			cur.execute(query)
+
+			columns = [desc[0] for desc in cur.description]
+			rows = cur.fetchall()
+			cur.close()
+			self._put_conn(conn)
+
+			return {"columns": columns, "rows": rows}
+
+		return await asyncio.to_thread(_fetch_rows_sync)
+

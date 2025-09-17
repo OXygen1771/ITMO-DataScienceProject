@@ -22,7 +22,6 @@ class DBViewTab(Static):
 		await self._create_tabs()
 
 	async def _create_tabs(self) -> None:
-		# tables: list[str] | None = await asyncio.create_task(asyncio.to_thread(self._get_table_names))
 		tables: list[str] | None = await self.client.fetch_tables()
 
 		if tables is None:
@@ -33,6 +32,15 @@ class DBViewTab(Static):
 		for table in tables:
 			dt: DataTable = DataTable(id=f"dt-{table}")
 			await tabbed_content.add_pane(TabPane(table, dt, id=f"{table}-tab"))
+			asyncio.create_task(self._load_table(table, dt))
 
 	async def _load_table(self, table: str, dt: DataTable) -> None:
-		...
+		data = await self.client.fetch_rows(table)
+
+		if not data["columns"] or not data["rows"]:
+			return
+
+		for col_name in data["columns"]:
+			dt.add_column(col_name)
+		dt.add_rows(data["rows"])
+		dt.refresh()
