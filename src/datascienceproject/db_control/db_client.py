@@ -101,6 +101,8 @@ class DBClient:
 			finally:
 				self.pool = None
 
+		asyncio.create_task(self._ensure_pool())
+
 	def _get_conn(self) -> psycopg2.extensions.connection:
 		return self.pool.getconn()
 
