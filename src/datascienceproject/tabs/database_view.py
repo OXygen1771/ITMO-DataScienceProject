@@ -1,6 +1,7 @@
 import asyncio
 
 from textual.app import ComposeResult
+from textual.css.query import NoMatches
 from textual.widgets import DataTable, Static, TabbedContent, TabPane
 
 from ..db_control import DBClient
@@ -23,10 +24,12 @@ class DBViewTab(Static):
 			self,
 			message: TabbedContent.TabActivated,
 	) -> None:
+
 		tab_name: str = str(message.tab.label)
 		dt = self._tables.get(tab_name)
 		if not dt:
 			return
+		await self._reload_tables(message.tabbed_content)
 
 		await self._load_table(tab_name, dt)
 
@@ -48,7 +51,40 @@ class DBViewTab(Static):
 
 			tab: TabPane = TabPane(table, dt, id=f"{table}-tab")
 			await tabbed_content.add_pane(tab)
-			asyncio.create_task(self._load_table(table, dt))
+
+	async def _reload_tables(self, tabbed_content: TabbedContent) -> None:
+		tables: list[str] | None = await self.client.fetch_tables()
+		new_tables: dict[str, DataTable] = {}
+
+		extras: list[str] = list(
+			set(
+				[datatable_name[3] for datatable_name in self._tables.keys()]
+			) \
+			- set(tables)
+		)
+
+		for extra in extras:
+			pane_id = f"{extra}-tab"
+			try:
+				tabbed_content.get_pane(pane_id)
+			except NoMatches:
+				pass
+
+			await tabbed_content.remove_pane(pane_id)
+
+		for table in tables:
+			dt: DataTable = self._tables.get(table)
+			if not dt:
+				dt = DataTable(id=f"dt-{table}")
+
+			new_tables[table] = dt
+
+			try:
+				tabbed_content.get_pane(f"{table}-tab")
+			except NoMatches:
+				await tabbed_content.add_pane(TabPane(table, dt, id=f"{table}-tab"))
+
+		self._tables = new_tables
 
 	async def _load_table(self, table: str, dt: DataTable) -> None:
 		data = await self.client.fetch_rows(table)
