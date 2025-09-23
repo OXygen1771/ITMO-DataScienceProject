@@ -1,116 +1,140 @@
-from time import sleep
-from dotenv import load_dotenv
-import os
-import subprocess
 import asyncio
+import logging
+import os
+from subprocess import DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW
 
-load_dotenv()
+from dotenv import load_dotenv
 
-PG_CTL_PATH = os.getenv('PG_CTL_PATH')
-PGDATA_PATH = os.getenv('PGDATA_PATH')
-
-
-def db_start() -> int | Exception:
-	"""
-	Starts a local Postgres database process with the specified PG_CTL and PGDATA.
-	By default, creates a logfile inside the PGDATA directory.
-
-	:return: Zero exit code or an Exception
-	:rtype: int | Exception
-	"""
-	try:
-		command = [
-			PG_CTL_PATH, "-D", PGDATA_PATH,
-			"-l", os.path.join(PGDATA_PATH, "log.txt"), "start",
-		]
-
-		# redirect stdout and stderr to PIPE to capture and pipe output
-		process: subprocess.Popen = subprocess.Popen(
-			command,
-			stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.PIPE,
-			text=True,
-			creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW,
-		)
-
-		# Let it start up
-		sleep(3)
-
-		# No exit code = process running
-		if process.poll() in [None, 0]:
-			return 0
-
-		stdout, stderr = process.communicate()
-		return Exception(stderr)
-
-	except Exception as e:
-		return e
+logger = logging.getLogger(__name__)
 
 
-def db_stop() -> int | Exception:
-	"""
-	Stops the local Postgres database process.
+class PGCTLController:
+    """A controller class for a local Postgres database."""
 
-	:return: Zero exit code or an Exception
-	:rtype: int | Exception
-	"""
-	try:
-		command = [
-			PG_CTL_PATH, "-D", PGDATA_PATH, "stop",
-		]
-		subprocess.run(command, check=True)
-		return 0  # Stopped successfully
-	except subprocess.CalledProcessError as e:
-		return e
-	except Exception as e:
-		return e
+    def __init__(self) -> None:
+        """Initialize a local Postgres controller"""
 
+        self.running = False
 
-def db_status() -> int | Exception:
-	"""
-	Gets the status of the local Postgres database process using PG_CTL.
+        load_dotenv()
+        self.__PG_CTL_PATH = os.getenv("PG_CTL_PATH")
+        self.__PGDATA_PATH = os.getenv("PGDATA_PATH")
 
-	:return: Either an exit code (0 if running, 3 if not running, 4 if PGDATA is invalid) or an Exception
-	:rtype: int | Exception
-	"""
-	try:
-		command: list[str] = [
-			PG_CTL_PATH, "-D", PGDATA_PATH, "status"
-		]
+    async def db_start(self) -> None:
+        """
+        Start a local Postgres database with the specified PG_CTL and PGDATA paths.
+        By default, creates a logfile for the database inside the PGDATA directory.
+        """
 
-		process = subprocess.run(
-			command,
-			capture_output=True,
-			text=True,
-			check=False  # Don't raise errors on non-zero exit codes
-		)
+        logger.info("Starting local Postgres DB")
 
-		return process.returncode
+        command: list[str] = [
+            self.__PG_CTL_PATH,
+            "-D",
+            self.__PGDATA_PATH,
+            "-l",
+            os.path.join(self.__PGDATA_PATH, "log.txt"),
+            "start",
+        ]
 
-	except Exception as e:
-		return e  # TODO: handle exceptions in a better way
+        logger.debug("Executing pgctl command: %s", *command)
 
-def is_running() -> bool:
-	"""Checks if the local Postgres database process is running by running db_status().
+        process: asyncio.subprocess.Process = await asyncio.create_subprocess_exec(
+            *command,
+            creationflags=DETACHED_PROCESS
+            | CREATE_NO_WINDOW
+            | CREATE_NEW_PROCESS_GROUP,
+        )
 
-	:return: True if running, False otherwise
-	:rtype: bool
-	"""
-	return db_status() == 0
+        # Let it start uo
+        await asyncio.sleep(3)
 
+        logger.debug("Checking pgctl process return code")
 
-async def async_db_status() -> int | Exception:
-	"""An asynchronous wrapper around db_status().
+        # If there is no return code, or it's 0, the process hasn't exited yet
+        if process.returncode in [None, 0]:
+            logger.info(
+                "Local Postgres instance started successfully! (PID=%s)", process.pid
+            )
+            self.running = True
+        else:
+            # Get stdout and stderr of the process if there's any returncode
+            stdout, stderr = await process.communicate()
 
-	:return: Either an exit code (0 if running, 3 if not running, 4 if PGDATA is invalid) or an Exception
-	:rtype: int | Exception
-	"""
-	return await asyncio.to_thread(db_status)
+            msg: str = "pgctl failed with return code %s\nstdout: %s\nstderr: %s" % (
+                process.returncode,
+                stdout,
+                stderr,
+            )
 
+            logger.error(msg)
+            raise RuntimeError(msg)
 
-async def async_is_running() -> bool:
-	"""An asynchronous wrapper around is_running().
+    async def db_stop(self) -> None:
+        """Stop the local Postgres database."""
 
-	:return: True if running, False otherwise
-	:rtype: bool
-	"""
-	return await asyncio.to_thread(is_running)
+        logger.info("Stopping local Postgres DB")
+
+        command: list[str] = [self.__PG_CTL_PATH, "-D", self.__PGDATA_PATH, "stop"]
+
+        logger.debug("Executing pgctl command: %s", command)
+
+        # We have to run pg_ctl stop to do this, instead of just terminating the
+        # already running process, in order to guarantee a clean-ish disconnect
+        process: asyncio.subprocess.Process = (
+            await asyncio.subprocess.create_subprocess_exec(
+                *command,
+                creationflags=DETACHED_PROCESS
+                | CREATE_NO_WINDOW
+                | CREATE_NEW_PROCESS_GROUP,
+            )
+        )
+
+        logger.debug("Stop command sent, waiting for it to finish...")
+        await process.wait()
+        logger.debug("Stopped local database successfully!")
+
+        self.running = False
+
+    async def db_status(self) -> int:
+        """Check the local Postgres database status.
+
+        :return: Pgctl exit code (0 if running, 3 if not running, 4 if PGDATA is invalid)
+        :rtype: int
+        """
+
+        logger.debug("Checking local Postgres database status")
+
+        command: list[str] = [
+            self.__PG_CTL_PATH,
+            "-D",
+            self.__PGDATA_PATH,
+            "status",
+        ]
+
+        logger.debug("Executing pgctl command: %s", *command)
+
+        process: asyncio.subprocess.Process = await asyncio.create_subprocess_exec(
+            *command,
+            creationflags=DETACHED_PROCESS
+            | CREATE_NO_WINDOW
+            | CREATE_NEW_PROCESS_GROUP,
+        )
+
+        logger.debug("Status command sent, waiting for it to finish...")
+        await process.wait()
+
+        code: int = process.returncode
+
+        self.running = True if code == 0 else False
+        return code
+
+    @property
+    async def is_running(self) -> bool:
+        """Check if the local Postgres database is running.
+
+        :return: Is the local Postgres database running
+        :rtype: bool
+        """
+
+        return await self.db_status() == 0

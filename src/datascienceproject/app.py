@@ -23,7 +23,7 @@ class DBApp(App):
     BINDINGS = [
         ("q", "quit", "Выход"),
     ]
-    CSS_PATH = "styles/grid.tcss"
+    CSS_PATH = ["styles/localdb.tcss"]
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -38,7 +38,7 @@ class DBApp(App):
             yield ConnectionStatus(db_client, id="connection-status")
             with TabbedContent(id="all-tabs"):
                 if os.getenv("USE_LOCAL_DB").lower() == "true":
-                    from .tabs import LocalDBTab
+                    from .tabs import LocalDBTab as LocalDBTab
 
                     with TabPane("Local DB", classes="tab", id="localdb-tab"):
                         yield LocalDBTab()

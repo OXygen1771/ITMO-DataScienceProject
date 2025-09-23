@@ -1,2 +1,2 @@
-from .localdb_status import LocalStatusText
 from .connection_status import ConnectionStatus
+from .localdb_widgets import LocalStatusText as LocalStatusText
