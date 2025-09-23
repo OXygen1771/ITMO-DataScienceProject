@@ -132,3 +132,7 @@ venv.bak/
 
 ### PostgreSQL
 data
+
+
+### Logs
+logs
