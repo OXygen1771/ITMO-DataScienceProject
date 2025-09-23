@@ -23,7 +23,7 @@ class DBApp(App):
     BINDINGS = [
         ("q", "quit", "Выход"),
     ]
-    CSS_PATH = ["styles/localdb.tcss"]
+    CSS_PATH = ["styles/app.tcss", "styles/localdb.tcss"]
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)

@@ -1,0 +1,15 @@
+# Main window that contains all widgets
+#main-window {
+    padding: 1;
+}
+
+# Status text
+#connection-status {
+    text-align: center;
+    text-style: bold;
+    color: $error;
+}
+
+#connection-status.connected {
+    color: $success;
+}
