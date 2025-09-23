@@ -65,6 +65,6 @@
     color: $error;
 }
 
-.started #status {
+#status.started {
     color: $success;
 }
