@@ -30,19 +30,26 @@ class LocalDBTab(Static):
         self._refresh_delay = refresh_delay
 
     def compose(self) -> ComposeResult:
-        with Grid(id="grid"):
-            with Vertical(id="status-box", classes="region"):
-                yield Static("Status", classes="label")
-                yield LocalStatusText(id="status", classes="content").data_bind(
-                    LocalDBTab.running
+        with Grid(id="localdb-grid"):
+            with Vertical(id="localdb-status-box", classes="localdb-region"):
+                yield Static("Status", classes="localdb-label")
+                yield LocalStatusText(
+                    id="localdb-status", classes="localdb-content"
+                ).data_bind(LocalDBTab.running)
+
+            with Vertical(id="localdb-info-box", classes="localdb-region"):
+                yield Static("Database Info", classes="localdb-label")
+
+            with Container(id="localdb-button-box", classes="localdb-region"):
+                yield Button(
+                    "Start",
+                    variant="success",
+                    id="localdb-start",
+                    classes="localdb-button",
                 )
-
-            with Vertical(id="info-box", classes="region"):
-                yield Static("Database Info", classes="label")
-
-            with Container(id="button-box", classes="region"):
-                yield Button("Start", variant="success", id="start", classes="button")
-                yield Button("Stop", variant="error", id="stop", classes="button")
+                yield Button(
+                    "Stop", variant="error", id="localdb-stop", classes="localdb-button"
+                )
 
     async def on_mount(self) -> None:
         """Called when the application enters application mode."""
