@@ -1,94 +1,103 @@
+import logging
+
+from textual import on
 from textual.app import ComposeResult
-from textual.containers import CenterMiddle, Grid, Vertical
+from textual.containers import Container, Grid, Vertical
 from textual.reactive import reactive
 from textual.widgets import Button, Static
 
-from ..db_control import async_db_status, db_start, db_stop
+from ..db_control import PGCTLController
 from ..widgets import LocalStatusText
+
+logger = logging.getLogger(__name__)
 
 
 class LocalDBTab(Static):
-	"""Control the local Postgres database."""
+    """Widget to control the local Postgres database."""
 
-	status: reactive[int | Exception] = reactive(3)
-	running: reactive[bool] = reactive(False)
+    running: reactive[bool] = reactive(False)
 
-	def compose(self) -> ComposeResult:
-		with Grid(classes="localdb-grid"):
-			with Vertical(classes="localdb-status"):
-				yield Static("Status", id="localdb-status-label")
-				yield LocalStatusText(id="localdb-status-text").data_bind(LocalDBTab.status)
+    def __init__(self, refresh_delay: float = 10.0, *args, **kwargs) -> None:
+        """Initialize a LocalDB tab.
 
-			with Vertical(classes="localdb-info"):
-				yield Static("Database Info", id="localdb-info-label")
-				yield Static("AAAA", id="localdb-info-text")
+        :param refresh_delay: How many seconds to wait before refreshing the running reactive attribute
+        :type refresh_delay: float
+        """
 
-			with CenterMiddle(classes="localdb-switch"):
-				yield Button(id="localdb-startstop-button")
+        super().__init__(*args, **kwargs)
 
-	async def on_mount(self) -> None:
-		self.call_after_refresh(self._setup_button)
+        self.__pgctl_controller: PGCTLController = PGCTLController()
+        self._refresh_delay = refresh_delay
 
-	async def on_button_pressed(self, event: Button.Pressed):
-		if self.query_one(Button).id != "localdb-startstop-button":
-			return
+    def compose(self) -> ComposeResult:
+        with Grid(id="grid"):
+            with Vertical(id="status-box", classes="region"):
+                yield Static("Status", classes="label")
+                yield LocalStatusText(id="status", classes="content").data_bind(
+                    LocalDBTab.running
+                )
 
-		await self._refresh_status()
+            with Vertical(id="info-box", classes="region"):
+                yield Static("Database Info", classes="label")
 
-		if self.running:
-			status_code: int | Exception = db_stop()
-			match status_code:
-				case 0:
-					self.notify("Database stopped successfully!")
-					self.running = False
-					event.button.label = "Start"
-				case _:
-					self.notify(
-						"An unexpected error occurred!\n" + str(status_code),
-						severity="error",
-					)
-		else:
-			status_code: int | Exception = db_start()
-			match status_code:
-				case 0:
-					self.notify("Database started successfully!")
-					self.running = True
-					event.button.label = "Stop"
-				case _:
-					self.notify(
-						"An unexpected error occurred!\n" + str(status_code),
-						severity="error",
-					)
+            with Container(id="button-box", classes="region"):
+                yield Button("Start", variant="success", id="start", classes="button")
+                yield Button("Stop", variant="error", id="stop", classes="button")
 
-		await self._update_button(event.button)
+    async def on_mount(self) -> None:
+        """Called when the application enters application mode."""
 
-	async def _setup_button(self) -> None:
-		button = self.query_one("#localdb-startstop-button", Button)
-		button.active_effect_duration = 2
+        self.call_after_refresh(self.__refresh_status)
+        self.set_interval(self._refresh_delay, self.__refresh_status)
 
-		await self._update_button(button)
-		self.set_interval(20, self._refresh_status)
+    async def __refresh_status(self) -> None:
+        """Refresh the running reactive attribute"""
 
-	async def _update_button(self, button: Button) -> None:
-		"""Updates the button label and color.
+        logger.debug("Refreshing local database status")
+        new_running: bool = await self.__pgctl_controller.is_running
 
-		:param button: The button to update
-		:type button: Button
-		"""
+        if new_running != self.running:
+            await self.__refresh_buttons(new_running)
+            self.running = new_running
 
-		# TODO: Implement StatusDependent Button
+    async def __refresh_buttons(self, new_running: bool) -> None:
+        """Refresh buttons with an updated running status"""
+        logger.debug("Updating start/stop buttons")
 
-		await self._refresh_status()
-		if self.status == 0:
-			self.running = True
-			button.variant = "error"
-			button.label = "■ Stop"
-		else:
-			self.running = False
-			button.variant = "success"
-			button.label = "▶ Start"
+        if new_running:
+            self.add_class("started")
+        else:
+            self.remove_class("started")
 
-	async def _refresh_status(self) -> None:
-		"""Refreshes reactive status variable based on db_status()."""
+    @on(Button.Pressed, "#start")
+    async def start_db(self, message: Button.Pressed) -> None:
+        """Event handler for the start button.
+        Starts the local Postgres database, updates the running attribute and hides the button.
 
-		self.status = await async_db_status()
+        :param message: Textual Message
+        :type message: Button.Pressed
+        """
+
+        logger.debug("Start button pressed, starting db")
+
+        await self.__pgctl_controller.db_start()
+        self.add_class("started")
+        self.running = True
+
+        self.notify("Database started successfully!")
+
+    @on(Button.Pressed, "#stop")
+    async def stop_db(self, message: Button.Pressed) -> None:
+        """Event handler for the stop button.
+        Stops the local Postgres database, updates the running attribute and hides the button.
+
+        :param message: Textual Message
+        :type message: Button.Pressed
+        """
+        logger.debug("Stop button pressed, stopping db")
+
+        await self.__pgctl_controller.db_stop()
+        self.remove_class("started")
+        self.running = False
+
+        self.notify("Database stopped successfully!")

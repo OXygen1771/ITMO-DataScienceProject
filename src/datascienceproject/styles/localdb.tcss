@@ -1,0 +1,70 @@
+# LocalDB Tab styles
+
+# Layout
+#grid {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 1fr 3fr;
+    grid-gutter: 1;
+}
+
+#info-box {
+    row-span: 2;
+}
+
+# Panels
+.region {
+    border: round $panel;
+    padding: 1;
+    box-sizing: border-box;
+    background: $boost;
+    content-align-horizontal: center;
+}
+
+.label {
+    text-align: center;
+    text-style: bold;
+    height: 1fr;
+}
+
+# Buttons
+#button-box {
+    border: none;
+    background: $background;
+}
+
+.button {
+    dock: top;
+    align-horizontal: center;
+    width: 1fr;
+    height: 1fr;
+}
+
+#stop {
+    display: none;
+}
+
+.started #start {
+    display: none;
+}
+
+.started #stop {
+    display: block
+}
+
+
+# Widgets
+.content {
+    content-align: center middle;
+    height: 3fr;
+}
+
+#status {
+    text-align: center;
+    text-style: bold reverse;
+    color: $error;
+}
+
+.started #status {
+    color: $success;
+}

@@ -1,101 +1,125 @@
 import asyncio
+import logging
 
 from textual.app import ComposeResult
-from textual.css.query import NoMatches
 from textual.widgets import DataTable, Static, TabbedContent, TabPane
 
 from ..db_control import DBClient
 
 
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
+
+
 class DBViewTab(Static):
-	def __init__(self, client: DBClient, *args, **kwargs) -> None:
-		super().__init__(*args, **kwargs)
-		self.client = client
+    """Widget to display the contents of the selected database."""
 
-		self._tables: dict[str, DataTable] = {}
+    def __init__(
+        self, client: DBClient, tab_update_delay: float = 1, *args, **kwargs
+    ) -> None:
+        """Constructor for a database viewer tab
 
-	def compose(self) -> ComposeResult:
-		yield TabbedContent(id="db-tabs")
+        :param client: DBClient to use when performing queries
+        :type client: DBClient
+        :param tab_update_delay: Delay between tab updates in seconds. 1 by default
+        :type tab_update_delay: float
+        """
+        super().__init__(*args, **kwargs)
 
-	async def on_mount(self) -> None:
-		asyncio.create_task(self._wait_for_connection())
+        self.client = client
+        self.tab_update_delay = tab_update_delay
 
-	async def on_tabbed_content_tab_activated(
-			self,
-			message: TabbedContent.TabActivated,
-	) -> None:
+        # Currently displayed tables
+        self._tables: dict[str, DataTable] = {}
 
-		tab_name: str = str(message.tab.label)
-		dt = self._tables.get(tab_name)
-		if not dt:
-			return
-		await self._reload_tables(message.tabbed_content)
+        # Tab update task
+        self.__tab_update_task: asyncio.Task | None = None
 
-		await self._load_table(tab_name, dt)
+        # Tab that was activated last
+        self.__last_tab_msg: TabbedContent.TabActivated | None = None
 
-	async def _wait_for_connection(self) -> None:
-		await self.client.connected_event.wait()
-		await self._create_tabs()
+    def compose(self) -> ComposeResult:
+        yield TabbedContent(id="db-tabs")
 
-	async def _create_tabs(self) -> None:
-		tables: list[str] | None = await self.client.fetch_tables()
+    async def on_mount(self) -> None:
+        """Called when the application enters application mode."""
+        self.__tab_update_task = asyncio.create_task(self.__delayed_update_tabs())
 
-		if not tables:
-			return
+    async def on_tabbed_content_tab_activated(
+        self, message: TabbedContent.TabActivated
+    ) -> None:
+        """Event handler for switching (activating) tabs"""
+        self.__last_tab_msg = message
 
-		tabbed_content: TabbedContent = self.query_one("#db-tabs", TabbedContent)
+        # If the update task is not finished, just replace it
+        if self.__tab_update_task and not self.__tab_update_task.done():
+            logger.debug("Cancelling tab switch update: %s", message.tab.label)
+            self.__tab_update_task.cancel()
 
-		for table in tables:
-			dt: DataTable = DataTable(id=f"dt-{table}")
-			self._tables[table] = dt
+        # Schedule a new task to update tabs
+        self.__tab_update_task = asyncio.create_task(self.__delayed_update_tabs())
 
-			tab: TabPane = TabPane(table, dt, id=f"{table}-tab")
-			await tabbed_content.add_pane(tab)
+        tab_name: str = str(message.tab.label)
+        logger.debug("Switched to tab: %s. Loading its contents", tab_name)
 
-	async def _reload_tables(self, tabbed_content: TabbedContent) -> None:
-		tables: list[str] | None = await self.client.fetch_tables()
-		new_tables: dict[str, DataTable] = {}
+        # Wait for the last tab event to finish
+        await self.__tab_update_task
 
-		extras: list[str] = list(
-			set(
-				[datatable_name[3] for datatable_name in self._tables.keys()]
-			) \
-			- set(tables)
-		)
+        # Will be None if there is no such table
+        dt: DataTable = self._tables.get(tab_name)
+        if dt:
+            await self.__load_tab_content(dt, tab_name)
 
-		for extra in extras:
-			pane_id = f"{extra}-tab"
-			try:
-				tabbed_content.get_pane(pane_id)
-			except NoMatches:
-				pass
+    async def __delayed_update_tabs(self) -> None:
+        """Update tabs using debounce"""
+        try:
+            # Wait for the delay
+            await asyncio.sleep(self.tab_update_delay)
+            if self.__last_tab_msg is not None:
+                logger.debug(
+                    "Debounced update for tab: %s", self.__last_tab_msg.tab.label
+                )
 
-			await tabbed_content.remove_pane(pane_id)
+            await self.__update_tabs()
+        except asyncio.CancelledError:
+            # Task was cancelled - ignore that
+            pass
 
-		for table in tables:
-			dt: DataTable = self._tables.get(table)
-			if not dt:
-				dt = DataTable(id=f"dt-{table}")
+    async def __update_tabs(self) -> None:
+        """Create all present tabs and remove excessive tabs upon connecting to the database or changing tabs."""
 
-			new_tables[table] = dt
+        logger.debug("Creating tabs that are currently in database public schema")
+        await self.client.connected_event.wait()
 
-			try:
-				tabbed_content.get_pane(f"{table}-tab")
-			except NoMatches:
-				await tabbed_content.add_pane(TabPane(table, dt, id=f"{table}-tab"))
+        tabbed_content: TabbedContent = self.query_one(TabbedContent)
+        existing_tables: set[str] = set()
 
-		self._tables = new_tables
+        async for table in self.client.fetch_tables():
+            existing_tables.add(table)
+            if table not in self._tables:
+                logger.debug("Creating new tab for table %s", table)
+                dt: DataTable = DataTable(id=f"dt-{table}")
+                self._tables[table] = dt
+                tab: TabPane = TabPane(table, dt, id=f"tab-{table}")
+                await tabbed_content.add_pane(tab)
 
-	async def _load_table(self, table: str, dt: DataTable) -> None:
-		data = await self.client.fetch_rows(table)
+        for table in list(self._tables.keys()):
+            if table not in existing_tables:
+                logger.debug("Removing tab for unavailable table: %s", table)
+                del self._tables[table]
+                await tabbed_content.remove_pane(f"tab-{table}")
 
-		if not data["columns"] or not data["rows"]:
-			return
+    async def __load_tab_content(self, dt: DataTable, table_name: str) -> None:
+        """Load current tab contents. Called when switching tabs."""
 
-		dt.clear(columns=True)
+        logger.debug("Loading content for tab: %s", table_name)
 
-		for col in data["columns"]:
-			dt.add_column(col)
+        dt.clear(columns=True)
 
-		dt.add_rows(data["rows"])
-		dt.refresh()
+        async for column in self.client.fetch_columns(table_name):
+            dt.add_column(column)
+
+        logger.debug("Columns for tab %s loaded, now loading rows", table_name)
+
+        async for row in self.client.fetch_rows(table_name):
+            dt.add_row(*row)

@@ -1,8 +1,18 @@
-from .app import DBApp
+import logging
 
-def main():
-	app = DBApp()
-	app.run()
+logger = logging.getLogger(__name__)
 
-if __name__ == '__main__':
-	main()
+
+def main() -> None:
+    """
+    Main function to launch the application
+    """
+
+    logger.info("Welcome to DBApp! Starting...")
+
+    from .app import DBApp
+
+    app: DBApp = DBApp()
+    app.run()
+
+    logger.debug("Now, stopping...")
