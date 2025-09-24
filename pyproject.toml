@@ -1,6 +1,6 @@
 [project]
 name = "datascienceproject"
-version = "0.0.3"
+version = "0.1.3"
 description = "Проект по Хранению и Обработке Данных, ИТМО, Горбатенко Александр, 465579"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -15,7 +15,7 @@ dependencies = [
 taxi = "datascienceproject:launch"
 
 [build-system]
-requires = ["uv_build>=0.8.15,<0.9.0"]
+requires = ["uv_build>=0.8.16,<0.9.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
