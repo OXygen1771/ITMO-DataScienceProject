@@ -98,7 +98,9 @@ class DBViewTab(Static):
             existing_tables.add(table)
             if table not in self._tables:
                 logger.debug("Creating new tab for table %s", table)
-                dt: DataTable = DataTable(id=f"dt-{table}")
+                dt: DataTable = DataTable(
+                    id=f"dt-{table}", fixed_columns=1, zebra_stripes=True
+                )
                 self._tables[table] = dt
                 tab: TabPane = TabPane(table, dt, id=f"tab-{table}")
                 await tabbed_content.add_pane(tab)
