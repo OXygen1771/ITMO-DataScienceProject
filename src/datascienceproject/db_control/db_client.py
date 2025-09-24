@@ -1,12 +1,13 @@
 import asyncio
 import logging
 import os
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Iterable
 from contextlib import asynccontextmanager
 
 import psycopg2
 from dotenv import load_dotenv
 from psycopg2.pool import ThreadedConnectionPool
+from psycopg2.sql import Composed, Identifier, SQL, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -292,3 +293,74 @@ class DBClient:
         finally:
             logger.debug("Putting connection away...")
             await self._put_conn(conn)
+
+    @staticmethod
+    async def desync(iterator: Iterable):
+        for i in iterator:
+            yield i
+
+    async def fetch_tables(self) -> AsyncGenerator[str]:
+        """Fetch all table names from the database."""
+
+        logger.debug("Fetching all database tables...")
+
+        async with self.connection_cursor_context_manager() as cur:
+            query: SQL = SQL(
+                """
+                SELECT table_name
+                FROM information_schema.tables
+                WHERE table_schema = 'public'
+                    AND table_type = 'BASE TABLE'
+                """
+            )
+            cur.execute(query)
+
+            logger.debug("Query executed, now fetching all tables")
+            async for record in self.desync(cur):
+                yield record[0]
+
+    async def fetch_columns(self, table_name: str) -> AsyncGenerator[str]:
+        """Fetch all column names from the selected table."""
+
+        logger.debug("Fetching all columns from table: %s", table_name)
+
+        async with self.connection_cursor_context_manager() as cur:
+            query: Composed = SQL(
+                """
+                SELECT column_name 
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                AND table_name = {table_name}
+                """
+            ).format(
+                table_name=Literal(table_name),
+            )
+            cur.execute(query)
+
+            logger.debug(
+                "Query executed, now fetching all columns from table: %s", table_name
+            )
+            async for row in self.desync(cur):
+                yield row[0]
+
+    async def fetch_rows(self, table_name: str) -> AsyncGenerator[str]:
+        """Fetch all rows from the selected table without the column names."""
+
+        logger.debug("Fetching all rows from table: %s", table_name)
+
+        async with self.connection_cursor_context_manager() as cur:
+            query: Composed = SQL(
+                """
+                SELECT *
+                FROM {table_name}
+                """
+            ).format(table_name=Identifier(table_name))
+            cur.execute(query)
+
+            logger.debug("Query executed, now fetching all rows from table: %s", table_name)
+            async for row in self.desync(cur):
+                yield row
+
+    @property
+    def connected_event(self) -> asyncio.Event:
+        return self._connected_event
