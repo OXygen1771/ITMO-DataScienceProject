@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from textual.app import ComposeResult
+from textual.app import ComposeResult, on
 from textual.widgets import DataTable, Static, TabbedContent, TabPane
 
 from ..db_control import DBClient
@@ -45,9 +45,8 @@ class DBViewTab(Static):
         """Called when the application enters application mode."""
         self.__tab_update_task = asyncio.create_task(self.__delayed_update_tabs())
 
-    async def on_tabbed_content_tab_activated(
-        self, message: TabbedContent.TabActivated
-    ) -> None:
+    @on(TabbedContent.TabActivated)
+    async def switch_tab(self, message: TabbedContent.TabActivated) -> None:
         """Event handler for switching (activating) tabs"""
         self.__last_tab_msg = message
 
