@@ -114,7 +114,10 @@ class SetupDBTab(Static):
                 self.selected_file,
                 message.value,
             )
-            if await self.app.push_screen_wait(
+            if self.file_content_original_hash == hash(self.query_one(TextArea).text):
+                logger.debug("File hasn't changed, can switch safely")
+
+            elif await self.app.push_screen_wait(
                 ConfirmModal(
                     "Are you sure you want to open another file? The changes in the current file "
                     "[bold $error]will be discarded[/bold $error]!",
@@ -206,5 +209,70 @@ class SetupDBTab(Static):
         self.file_content_original_hash = new_file_hash
         logger.info("Saved file %s successfully!", path)
 
-        self.notify(f"File {self.selected_file} saved!", title=self.selected_file, severity="information")
+        self.notify(
+            f"File {self.selected_file} saved!",
+            title=self.selected_file,
+            severity="information",
+        )
+
+    @on(Button.Pressed, "#setup-text-load-button")
+    @work
+    async def load_text(self, message: Button.Pressed | None = None) -> None:
+        """Load the contents of selected file from disk to the TextArea"""
+
+        logger.debug("Load button pressed...")
+
+        if self.selected_file is None:
+            logger.debug("No file selected, skipping load")
+            return
+
+        textarea: TextArea = self.query_one(TextArea)
+        textarea_hash: int = hash(textarea.text)
+
+        # We assume the file hasn't been changed
+        new_file_hash: int = textarea_hash
+        path: Path = self.DB_SETUP_DATA_VALUES / str(self.selected_file)
+        try:
+            # Check the file for changes
+            content = await self.read_file_from_disk(path)
+            new_file_hash = hash(content)
+        except FileNotFoundError:
+            logger.info(
+                "Original file has been deleted, aborting load and writing it instead"
+            )
+            await self.write_to_file(path, textarea.text)
+            self.notify(
+                "Couldn't find the specified file, reconstructed it from the current input area!",
+                title="File not found!",
+                severity="warning",
+            )
+
+            return
+
+        if new_file_hash != textarea_hash:
+            logger.debug("Original file has been edited externally. Prompting user...")
+            if await self.app.push_screen_wait(
+                ConfirmModal(
+                    "[bold $error]Warning![/bold $error] The contents of the file have been changed externally! "
+                    "Do you really want to load it from disk? This [bold]will overwrite[/bold] your changes to the file.",
+                    "Yes, overwrite my changes",
+                    "Do not load from disk",
+                )
+            ):
+                logger.info("User decided to overwrite the file!")
+            else:
+                logger.debug("User decided not to load the file!")
+                return
+
+        # Finally, we load the file and update the hash
+        textarea.text = content
+        self.file_content_original_hash = new_file_hash
+        logger.info("Loaded file %s successfully!", path)
+
+        self.notify(
+            f"Loaded file {self.selected_file} from disk successfully!",
+            title=self.selected_file,
+            severity="information"
+        )
+
 
