@@ -1,38 +1,55 @@
 # Layout
 #setup-window {
     layout: grid;
-    grid-size: 2;
-    grid-columns: 1.5fr 3fr;
+    grid-size: 3;
+    grid-columns: 1fr 1fr 4fr;
     grid-gutter: 1;
+
+    padding: 1;
 }
 
+.setup-2wide {
+    column-span: 2;
+}
 
-# Sizes
+.setup-2tall {
+    row-span: 2;
+}
+
 #setup-textarea {
-    row-span: 3;
+    row-span: 4;
 }
 
+
+# Left panel
 #setup-label {
-    height: 1fr;
+    height: 2fr;
 
     border: round $panel;
-    padding: 1;
     box-sizing: border-box;
     background: $boost;
-    content-align-horizontal: center;
-    
+
+    content-align: center middle;
+
     text-align: center;
     text-style: bold;
 }
 
 #setup-data-selector {
-    height: auto;
-
-    padding: 1;
+    height: 1fr;
 }
 
-#setup-data-repopulate {
+#setup-data-repopulate-button {
     height: 1fr;
+    width: 1fr;
+}
 
-    padding: 1;
+#setup-text-save-button {
+    height: 1fr;
+    width: 1fr;
+}
+
+#setup-text-load-button {
+    height: 1fr;
+    width: 1fr;
 }
