@@ -309,7 +309,7 @@ class DBClient:
                 """
                 SELECT table_name
                 FROM information_schema.tables
-                WHERE table_schema = 'public'
+                WHERE table_schema = current_user
                     AND table_type = 'BASE TABLE'
                 """
             )
@@ -329,7 +329,7 @@ class DBClient:
                 """
                 SELECT column_name 
                 FROM information_schema.columns
-                WHERE table_schema = 'public'
+                WHERE table_schema = current_user
                 AND table_name = {table_name}
                 """
             ).format(
