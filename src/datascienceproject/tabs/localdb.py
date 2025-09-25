@@ -76,7 +76,7 @@ class LocalDBTab(Static):
         else:
             self.remove_class("started")
 
-    @on(Button.Pressed, "#start")
+    @on(Button.Pressed, "#localdb-start")
     async def start_db(self, message: Button.Pressed) -> None:
         """Event handler for the start button.
         Starts the local Postgres database, updates the running attribute and hides the button.
@@ -93,7 +93,7 @@ class LocalDBTab(Static):
 
         self.notify("Database started successfully!")
 
-    @on(Button.Pressed, "#stop")
+    @on(Button.Pressed, "#localdb-stop")
     async def stop_db(self, message: Button.Pressed) -> None:
         """Event handler for the stop button.
         Stops the local Postgres database, updates the running attribute and hides the button.
