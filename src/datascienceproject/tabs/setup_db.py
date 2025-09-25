@@ -1,10 +1,13 @@
 import logging
 from pathlib import Path
 
+from textual import on, work
 from textual.app import ComposeResult
 from textual.containers import Grid
 from textual.reactive import reactive
 from textual.widgets import Button, Select, Static, TextArea
+
+from ..screens import ConfirmModal
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -20,7 +23,7 @@ class SetupDBTab(Static):
 
     selected_file: reactive[str | None] = reactive(None)  # Currently selected file
     file_content: reactive[str] = reactive("")  # Contents inside TextArea
-    file_content_hash: reactive[int | None] = reactive(None)
+    file_content_original_hash: reactive[int | None] = reactive(None)
 
     async def on_mount(self) -> None:
         selector: Select = self.query_one(Select)
@@ -33,7 +36,7 @@ class SetupDBTab(Static):
         # Populate selector options with all the txt files
         self.call_after_refresh(
             selector.set_options,
-            ((f.name, f.name) for f in self.DB_SETUP_DATA_VALUES.glob("*.txt")),
+            ((f.name, f.name) for f in self.DB_SETUP_DATA_VALUES.glob("*.tsv")),
         )
 
     def compose(self) -> ComposeResult:
@@ -44,6 +47,7 @@ class SetupDBTab(Static):
 
             yield Select(
                 options=[],
+                prompt="Select the file to edit",
                 allow_blank=True,
                 type_to_search=True,
                 id="setup-data-selector",
@@ -68,3 +72,111 @@ class SetupDBTab(Static):
                 id="setup-text-load-button",
                 classes="setup-button",
             )
+
+    @staticmethod
+    async def read_file_from_disk(file: Path) -> str:
+        """Read specified file from disk and return its contents
+
+        :param file: Path to the file
+        :type file: Path
+        :return: Content of file
+        :rtype: str
+        """
+
+        with open(file, "r", encoding="utf-8") as f:
+            return f.read()
+
+    @staticmethod
+    async def write_to_file(file: Path, contents: str) -> None:
+        """Write content to specified file
+
+        :param file: Path to the file
+        :type file: Path
+        :param contents: Content to write
+        :type contents: str
+        """
+
+        with open(file, "w", encoding="utf-8") as f:
+            f.write(contents)
+
+    @on(Select.Changed)
+    async def open_in_textarea(self, message: Select.Changed) -> None:
+        """Open the selected file in the TextArea"""
+
+        # No option selected - do not change the file
+        if message.value == Select.BLANK:
+            return
+
+        self.selected_file = message.value
+        path: Path = self.DB_SETUP_DATA_VALUES / str(self.selected_file)
+
+        logger.debug("Opening file: %s", path)
+
+        try:
+            self.file_content = await self.read_file_from_disk(path)
+
+            textarea: TextArea = self.query_one(TextArea)
+            textarea.text = self.file_content
+            self.file_content_original_hash = hash(self.file_content)
+
+            logger.debug(
+                "Opened file successfully! Hash: %s", self.file_content_original_hash
+            )
+
+        except Exception as e:
+            logger.exception("Failed to open file %s: %s", path, e)
+
+    @on(Button.Pressed, "#setup-text-save-button")
+    @work
+    async def save_text(self, message: Button.Pressed | None = None) -> None:
+        """Save the contents of TextArea back to the original file"""
+
+        logger.debug("Save button pressed...")
+
+        if self.selected_file is None:
+            logger.debug("No file selected, skipping save")
+            return
+
+        text: str = self.query_one(TextArea).text
+        textarea_hash: int = hash(text)
+
+        if textarea_hash == self.file_content_original_hash:
+            logger.debug("File has not changed, skipping save")
+            self.notify(
+                f"File {self.selected_file} saved!",
+                title=self.selected_file,
+                severity="information",
+            )
+            return
+
+        # We assume the file hasn't been changed
+        new_file_hash: int = textarea_hash
+        path: Path = self.DB_SETUP_DATA_VALUES / str(self.selected_file)
+        try:
+            # Check the file for changes
+            content = await self.read_file_from_disk(path)
+            new_file_hash = hash(content)
+        except FileNotFoundError:
+            logger.info("Original file has been deleted, definitely saving")
+
+        if new_file_hash != self.file_content_original_hash:
+            logger.debug("Original file has been edited externally. Prompting user...")
+
+            if await self.app.push_screen_wait(
+                ConfirmModal(
+                    "[bold $error]Warning![/bold $error] The contents of the file have been changed externally! "
+                    "Do you really want to save? This [bold]will overwrite[/bold] the external changes."
+                )
+            ):
+                logger.info("User decided to overwrite the file!")
+            else:
+                logger.debug("User decided not to save the file")
+                return
+
+        # Finally, we save the file and update the hash
+        await self.write_to_file(path, text)
+        self.file_content_original_hash = new_file_hash
+        logger.info("Saved file %s successfully!", path)
+
+        self.notify(f"File {self.selected_file} saved!", title=self.selected_file, severity="information")
+
