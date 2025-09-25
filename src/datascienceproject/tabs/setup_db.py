@@ -100,12 +100,29 @@ class SetupDBTab(Static):
             f.write(contents)
 
     @on(Select.Changed)
+    @work
     async def open_in_textarea(self, message: Select.Changed) -> None:
         """Open the selected file in the TextArea"""
 
         # No option selected - do not change the file
         if message.value == Select.BLANK:
             return
+
+        if self.selected_file is not None and self.selected_file != message.value:
+            logger.debug(
+                "User wants to change file from %s to %s",
+                self.selected_file,
+                message.value,
+            )
+            if await self.app.push_screen_wait(
+                ConfirmModal(
+                    "Are you sure you want to open another file? The changes in the current file "
+                    "[bold $error]will be discarded[/bold $error]!",
+                    "Save file and open",
+                    "Discard changes and open",
+                )
+            ):
+                self.save_text()
 
         self.selected_file = message.value
         path: Path = self.DB_SETUP_DATA_VALUES / str(self.selected_file)
@@ -121,6 +138,11 @@ class SetupDBTab(Static):
 
             logger.debug(
                 "Opened file successfully! Hash: %s", self.file_content_original_hash
+            )
+            self.notify(
+                f"Opened file {self.selected_file} successfully!",
+                title=self.selected_file,
+                severity="information",
             )
 
         except Exception as e:
@@ -140,15 +162,6 @@ class SetupDBTab(Static):
         text: str = self.query_one(TextArea).text
         textarea_hash: int = hash(text)
 
-        if textarea_hash == self.file_content_original_hash:
-            logger.debug("File has not changed, skipping save")
-            self.notify(
-                f"File {self.selected_file} saved!",
-                title=self.selected_file,
-                severity="information",
-            )
-            return
-
         # We assume the file hasn't been changed
         new_file_hash: int = textarea_hash
         path: Path = self.DB_SETUP_DATA_VALUES / str(self.selected_file)
@@ -159,13 +172,28 @@ class SetupDBTab(Static):
         except FileNotFoundError:
             logger.info("Original file has been deleted, definitely saving")
 
+        if (
+            textarea_hash == self.file_content_original_hash
+            and textarea_hash == new_file_hash
+        ):
+            logger.debug("File has not changed, skipping save")
+            self.notify(
+                f"File {self.selected_file} saved!",
+                title=self.selected_file,
+                severity="information",
+            )
+            self.file_content_original_hash = new_file_hash
+            return
+
         if new_file_hash != self.file_content_original_hash:
             logger.debug("Original file has been edited externally. Prompting user...")
 
             if await self.app.push_screen_wait(
                 ConfirmModal(
                     "[bold $error]Warning![/bold $error] The contents of the file have been changed externally! "
-                    "Do you really want to save? This [bold]will overwrite[/bold] the external changes."
+                    "Do you really want to save? This [bold]will overwrite[/bold] the external changes.",
+                    "Yes, overwrite the file",
+                    "Do not save",
                 )
             ):
                 logger.info("User decided to overwrite the file!")
