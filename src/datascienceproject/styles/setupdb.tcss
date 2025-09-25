@@ -1,0 +1,38 @@
+# Layout
+#setup-window {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 1.5fr 3fr;
+    grid-gutter: 1;
+}
+
+
+# Sizes
+#setup-textarea {
+    row-span: 3;
+}
+
+#setup-label {
+    height: 1fr;
+
+    border: round $panel;
+    padding: 1;
+    box-sizing: border-box;
+    background: $boost;
+    content-align-horizontal: center;
+    
+    text-align: center;
+    text-style: bold;
+}
+
+#setup-data-selector {
+    height: auto;
+
+    padding: 1;
+}
+
+#setup-data-repopulate {
+    height: 1fr;
+
+    padding: 1;
+}

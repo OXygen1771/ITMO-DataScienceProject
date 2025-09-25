@@ -7,7 +7,7 @@ from textual.containers import Vertical
 from textual.widgets import Footer, Header, TabbedContent, TabPane
 
 from datascienceproject.db_control import DBClient
-from datascienceproject.tabs import DBViewTab
+from datascienceproject.tabs import DBViewTab, SetupDBTab
 from datascienceproject.widgets import ConnectionStatus
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,12 @@ class DBApp(App):
     BINDINGS = [
         ("q", "quit", "Выход"),
     ]
-    CSS_PATH = ["styles/app.tcss", "styles/localdb.tcss", "styles/dbview.tcss"]
+    CSS_PATH = [
+        "styles/app.tcss",
+        "styles/localdb.tcss",
+        "styles/dbview.tcss",
+        "styles/setupdb.tcss",
+    ]
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -42,6 +47,9 @@ class DBApp(App):
 
                     with TabPane("Local DB", classes="tab", id="localdb-tab"):
                         yield LocalDBTab()
+
+                with TabPane("Set up DB", classes="tab", id="setupdb-tab"):
+                    yield SetupDBTab()
 
                 with TabPane("DB View", classes="tab", id="dbview-tab"):
                     yield DBViewTab(db_client)
