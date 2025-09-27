@@ -1,0 +1,136 @@
+# Layout
+#rider-window {
+    layout: grid;
+    grid-size: 2;
+    grid-columns: 2fr 3fr;
+    grid-gutter: 1;
+
+    padding: 1;
+}
+
+#rider-right-side-box {
+    row-span: 4;
+}
+
+#rider-ride-info-box {
+    height: 3fr;
+
+    border: round $panel;
+    box-sizing: content-box;
+    background: $boost;
+
+    layout: vertical;
+
+    content-align: center middle;
+}
+
+#rider-rides-log-box {
+    height: 2fr;
+
+    border: round $panel;
+    box-sizing: content-box;
+    background: $boost;
+
+    layout: vertical;
+
+    content-align: center middle;
+}
+
+#rider-person-selector {
+    height: 1fr
+}
+
+#rider-person-info-box {
+    height: 2fr;
+
+    border: round $panel;
+    box-sizing: border-box;
+    background: $boost;
+
+    layout: vertical;
+
+    content-align: center middle;
+}
+
+#rider-address-box {
+    height: 2fr;
+
+    border: round $panel;
+    box-sizing: border-box;
+    background: $boost;
+
+    layout: vertical;
+
+    content-align: center middle;
+}
+
+#rider-buttons-box {
+    height: 1fr;
+
+    layout: horizontal;
+
+    content-align: center middle;
+}
+
+
+# Ride info
+#rider-ride-info-label {
+    height: 1fr;
+
+    text-style: bold;
+    text-align: center;
+}
+
+#rider-ride-info-text {
+    height: 5fr;
+}
+
+
+# Rides log
+#rider-rides-log-label {
+    height: 1fr;
+
+    text-style: bold;
+    text-align: center;
+}
+
+#rider-rides-log {
+    height: 5fr;
+}
+
+
+# Person info
+#rider-person-info-label {
+    height: 1fr;
+
+    text-style: bold;
+    text-align: center;
+}
+
+#rider-person-info-text {
+    height: 5fr;
+}
+
+
+# Address box
+#rider-address-origin {
+    height: 1fr;
+}
+
+#rider-address-destination {
+    height: 1fr;
+}
+
+
+# Buttons box
+#rider-button-call {
+    width: 1fr;
+
+    padding: 0 1;
+}
+
+#rider-button-cancel {
+    width: 1fr;
+
+    padding: 0 1;
+}

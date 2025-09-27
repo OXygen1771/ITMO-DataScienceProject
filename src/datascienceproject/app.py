@@ -7,7 +7,7 @@ from textual.containers import Vertical
 from textual.widgets import Footer, Header, TabbedContent, TabPane
 
 from datascienceproject.db_control import DBClient
-from datascienceproject.tabs import DBViewTab, SetupDBTab
+from datascienceproject.tabs import DBViewTab, SetupDBTab, RiderTab
 from datascienceproject.widgets import ConnectionStatus
 
 logger = logging.getLogger(__name__)
@@ -28,6 +28,7 @@ class DBApp(App):
         "styles/localdb.tcss",
         "styles/dbview.tcss",
         "styles/setupdb.tcss",
+        "styles/rider.tcss",
     ]
 
     def __init__(self, *args, **kwargs) -> None:
@@ -42,6 +43,9 @@ class DBApp(App):
         with Vertical(id="main-window"):
             yield ConnectionStatus(db_client, id="connection-status")
             with TabbedContent(id="all-tabs"):
+                with TabPane("Rider", classes="tab", id="rider-tab"):
+                    yield RiderTab()
+
                 if os.getenv("USE_LOCAL_DB").lower() == "true":
                     from .tabs import LocalDBTab as LocalDBTab
 
