@@ -1,14 +1,13 @@
 import asyncio
 import logging
 import os
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Iterable
 from contextlib import asynccontextmanager
 
 import psycopg2
 from dotenv import load_dotenv
 from psycopg2.pool import ThreadedConnectionPool
-
-from .query_client import QueryClient
+from psycopg2.sql import Composed, Identifier, Literal, SQL
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +16,184 @@ class DBClient:
     """
     A client which manages connections to a local or remote Postgres database.
     """
+
+    class QueryClient:
+        """A client for querying the database. Does not manage connections."""
+
+        def __init__(self, db_client) -> None:
+            """Initialize a QueryClient.
+
+            :param db_client: An instance of DBClient.
+            :type db_client: DBClient
+            """
+
+            logger.debug("Initializing QueryClient.")
+
+            self.__db_client: DBClient = db_client
+
+        @staticmethod
+        async def desync(iterator: Iterable) -> AsyncGenerator[...]:
+            """De-synchronize an iterable into a generator
+
+            :param iterator: Synchronous iterable of any values
+            :type iterator: Iterable
+            :return: An asynchronous generator over said iterable
+            :rtype: AsyncGenerator[...]
+            """
+
+            for i in iterator:
+                yield i
+
+        async def fetch_tables(self) -> AsyncGenerator[str]:
+            """Fetch all table names from the database.
+
+            :return: A collection of table names
+            :rtype: AsyncGenerator[str]
+            """
+
+            logger.debug("Fetching all table names from the database.")
+
+            async with self.__db_client.connection_cursor_context_manager() as cur:
+                query: SQL = SQL(
+                    """
+                    SELECT table_name
+                    FROM information_schema.tables
+                    WHERE table_schema = current_user
+                      AND table_type = 'BASE TABLE'
+                    """
+                )
+                cur.execute(query)
+
+                async for record in self.desync(cur):
+                    yield record[0]
+
+        async def fetch_columns(self, table_name: str) -> AsyncGenerator[str]:
+            """Fetch all column names from the selected table.
+
+            :param table_name: The name of the table to fetch columns from.
+            :type table_name: str
+            :return: A collection of column names
+            :rtype: AsyncGenerator[str]
+            """
+
+            logger.debug("Fetching all columns from table: %s", table_name)
+
+            async with self.__db_client.connection_cursor_context_manager() as cur:
+                query: Composed = SQL(
+                    """
+                    SELECT column_name
+                    FROM information_schema.columns
+                    WHERE table_schema = current_user
+                      AND table_name = {table_name}
+                    """
+                ).format(
+                    table_name=Literal(table_name),
+                )
+                cur.execute(query)
+
+                async for row in self.desync(cur):
+                    yield row[0]
+
+        async def fetch_rows(self, table_name: str) -> AsyncGenerator[list]:
+            """Fetch all rows from the selected table without the column names.
+
+            :param table_name: The table to fetch rows from.
+            :type table_name: str
+            :return: A collection of rows
+            :rtype: AsyncGenerator[list]
+            """
+
+            logger.debug("Fetching all rows from table: %s", table_name)
+
+            async with self.__db_client.connection_cursor_context_manager() as cur:
+                query: Composed = SQL(
+                    """
+                    SELECT *
+                    FROM {table_name}
+                    """
+                ).format(table_name=Identifier(table_name))
+                cur.execute(query)
+
+                logger.debug(
+                    "Query executed, now fetching all rows from table: %s", table_name
+                )
+                async for row in self.desync(cur):
+                    yield row
+
+        async def fetch_riders(self) -> AsyncGenerator[tuple[int, str]]:
+            """Fetch all riders
+
+            :return A collection of (id, name) pairs
+            :rtype: AsyncGenerator[tuple[int, str]]
+            """
+
+            logger.debug("Fetching all clients.")
+
+            # TODO: implement DB
+
+            async with self.__db_client.connection_cursor_context_manager() as cur:
+                yield 0, "Петр Петрович"
+                yield 1, "Виктор Викторович"
+                yield 2, "Терентий Троицкий"
+                yield 3, "Чёрт Чёртович"
+
+        async def fetch_rider_info(self, rider_id: int) -> dict[str, str | int | float]:
+            """Fetch rider info
+
+            :param rider_id: The unique rider ID
+            :type rider_id: int
+            :return: Dictionary containing client info
+            :rtype: dict[str, str | int | float]
+            """
+
+            logger.debug("Fetching info for rider with ID: %s", rider_id)
+
+            # TODO: implement DB
+
+            async with self.__db_client.connection_cursor_context_manager() as cur:
+                return {
+                    "id": rider_id,
+                    "name": "Имя Фамилия",
+                    "email": "namesurname@example.com",
+                    "phone": "+7 921 123-45-67",
+                    "rating": 1.23,
+                }
+
+        async def fetch_rider_rides(
+            self, rider_id: int, n: int, offset: int
+        ) -> AsyncGenerator[dict]:
+            """Fetch recent rides for the specified rider"""
+
+            logger.debug(
+                "Fetching %s(+%s) rides for client with ID: %s", n, offset, rider_id
+            )
+
+            # TODO: implement DB
+
+            async with self.__db_client.connection_cursor_context_manager() as cur:
+                yield {
+                    "id": 1001,
+                    "status": "completed",
+                    "origin": (59.9249, 59.2394),
+                    "destination": (59.92324, 59.2394),
+                    "created_at": "2025-09-27T12:00:00",
+                    "finished_at": "2025-09-27T12:20:00",
+                    "driver_id": 2001,
+                    "driver_name": "Ryan Gosling",
+                    "price": 10.00,
+                }
+
+                yield {
+                    "id": 1002,
+                    "status": "cancelled",
+                    "origin": (59.9248, 59.2494),
+                    "destination": (59.2324, 59.234),
+                    "start": "2025-09-26T12:00:00",
+                    "end": "2025-09-26T12:00:10",
+                    "driver_id": 2001,
+                    "driver_name": "Ryan Gosling",
+                    "price": 0.00,
+                }
 
     def __init__(
         self,
@@ -67,8 +244,10 @@ class DBClient:
         # Lock to prevent race conditions on reconnecting
         self.__reconnection_lock: asyncio.Lock = asyncio.Lock()
 
-        # Public query client
-        self.query: QueryClient = QueryClient(self)
+        self.query = self.create_query_client()
+
+    def create_query_client(self) -> QueryClient:
+        return DBClient.QueryClient(self)
 
     @staticmethod
     def __load_credentials() -> dict[str, str]:
@@ -274,8 +453,6 @@ class DBClient:
         :return: A cursor to interact with the database.
         :rtype: AsyncGenerator[psycopg2.extensions.cursor, type]
         """
-
-        await self._connected_event.wait()
 
         if self.__pool is None:
             e: RuntimeError = RuntimeError("Could not access database connection pool.")
