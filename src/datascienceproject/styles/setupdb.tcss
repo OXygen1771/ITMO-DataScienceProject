@@ -23,7 +23,7 @@
 
 # Left panel
 #setup-label {
-    height: 2fr;
+    height: 3fr;
 
     border: round $panel;
     box-sizing: border-box;
@@ -31,8 +31,7 @@
 
     content-align: center middle;
 
-    text-align: center;
-    text-style: bold;
+    text-align: left;
 }
 
 #setup-data-selector {

@@ -41,7 +41,11 @@ class SetupDBTab(Static):
 
     def compose(self) -> ComposeResult:
         with Grid(id="setup-window"):
-            yield Static(id="setup-label", classes="setup-2wide")
+            yield Static(
+                "Here you can edit the sources for data generation.",
+                id="setup-label",
+                classes="setup-2wide",
+            )
 
             yield TextArea(id="setup-textarea")  # On the right side
 
@@ -142,11 +146,6 @@ class SetupDBTab(Static):
             logger.debug(
                 "Opened file successfully! Hash: %s", self.file_content_original_hash
             )
-            self.notify(
-                f"Opened file {self.selected_file} successfully!",
-                title=self.selected_file,
-                severity="information",
-            )
 
         except Exception as e:
             logger.exception("Failed to open file %s: %s", path, e)
@@ -170,11 +169,14 @@ class SetupDBTab(Static):
         path: Path = self.DB_SETUP_DATA_VALUES / str(self.selected_file)
         try:
             # Check the file for changes
-            content = await self.read_file_from_disk(path)
-            new_file_hash = hash(content)
+            new_file_hash = hash(await self.read_file_from_disk(path))
         except FileNotFoundError:
             logger.info("Original file has been deleted, definitely saving")
+            await self.write_to_file(path, text)
+            self.file_content_original_hash = textarea_hash
+            return
 
+        # If the file hasn't been edited at all
         if (
             textarea_hash == self.file_content_original_hash
             and textarea_hash == new_file_hash
@@ -185,7 +187,7 @@ class SetupDBTab(Static):
                 title=self.selected_file,
                 severity="information",
             )
-            self.file_content_original_hash = new_file_hash
+            self.file_content_original_hash = textarea_hash
             return
 
         if new_file_hash != self.file_content_original_hash:
@@ -206,7 +208,7 @@ class SetupDBTab(Static):
 
         # Finally, we save the file and update the hash
         await self.write_to_file(path, text)
-        self.file_content_original_hash = new_file_hash
+        self.file_content_original_hash = textarea_hash
         logger.info("Saved file %s successfully!", path)
 
         self.notify(
@@ -242,7 +244,7 @@ class SetupDBTab(Static):
             )
             await self.write_to_file(path, textarea.text)
             self.notify(
-                "Couldn't find the specified file, reconstructed it from the current input area!",
+                "Couldn't find the specified file, saved the current input area instead!",
                 title="File not found!",
                 severity="warning",
             )
@@ -274,5 +276,3 @@ class SetupDBTab(Static):
             title=self.selected_file,
             severity="information"
         )
-
-
