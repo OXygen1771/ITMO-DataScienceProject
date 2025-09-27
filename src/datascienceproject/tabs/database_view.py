@@ -92,7 +92,7 @@ class DBViewTab(Static):
         tabbed_content: TabbedContent = self.query_one(TabbedContent)
         existing_tables: set[str] = set()
 
-        async for table in self.client.fetch_tables():
+        async for table in self.client.query.fetch_tables():
             existing_tables.add(table)
             if table not in self._tables:
                 logger.debug("Creating new tab for table %s", table)
@@ -116,10 +116,10 @@ class DBViewTab(Static):
 
         dt.clear(columns=True)
 
-        async for column in self.client.fetch_columns(table_name):
+        async for column in self.client.query.fetch_columns(table_name):
             dt.add_column(column)
 
         logger.debug("Columns for tab %s loaded, now loading rows", table_name)
 
-        async for row in self.client.fetch_rows(table_name):
+        async for row in self.client.query.fetch_rows(table_name):
             dt.add_row(*row)
