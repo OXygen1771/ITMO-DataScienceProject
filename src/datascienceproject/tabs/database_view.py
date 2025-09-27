@@ -8,7 +8,6 @@ from ..db_control import DBClient
 
 
 logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
 
 
 class DBViewTab(Static):
