@@ -1,12 +1,18 @@
 import logging
 
 from textual.app import ComposeResult, on
-from textual.containers import Grid, Horizontal, Vertical
+from textual.containers import Grid, Horizontal, Vertical, VerticalScroll
 from textual.reactive import reactive
-from textual.widgets import Placeholder, Select, Static
+from textual.widgets import (
+    Placeholder,
+    Select,
+    Static,
+    TabPane,
+    TabbedContent,
+)
 
 from ..db_control import DBClient
-
+from ..widgets import RideInfo
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -44,12 +50,9 @@ class RiderTab(Static):
             )
 
             with Vertical(id="rider-right-side-box"):
-                with Vertical(id="rider-ride-info-box"):
-                    yield Placeholder(id="rider-ride-info-label")
-                    yield Placeholder(id="rider-ride-info-text")
-                with Vertical(id="rider-rides-log-box"):
-                    yield Placeholder(id="rider-rides-log-label")
-                    yield Placeholder(id="rider-rides-log")
+                yield TabbedContent(id="rider-ride-info-box")
+                with VerticalScroll(id="rider-rides-log-box"):
+                    yield Static("Your ride history", id="rider-rides-log-label")
 
             with Vertical(id="rider-person-info-box"):
                 yield Static("No rider selected", id="rider-person-info-label")
@@ -96,6 +99,8 @@ class RiderTab(Static):
         :type rider_id: int
         """
 
+        logger.debug("Loading rider info for rider %s", rider_id)
+
         info: dict = await self.client.query.fetch_rider_info(rider_id)
 
         name_widget: Static = self.query_one("#rider-person-info-label", Static)
@@ -109,3 +114,32 @@ class RiderTab(Static):
             f"[b]Rating:[/b] {info['rating']}\n",
             layout=True,
         )
+
+        await self._load_last_rides(rider_id)
+
+        logger.debug("Loaded rider info successfully")
+
+    async def _load_last_rides(self, rider_id: reactive[int]) -> None:
+        """Load the given rider's last rides.
+
+        :param rider_id: ID of the rider
+        :type rider_id: int
+        """
+
+        logger.debug("Loading last rides for rider %s", rider_id)
+
+        current_ride_tabs: TabbedContent = self.query_one(TabbedContent)
+        await current_ride_tabs.clear_panes()
+
+        ride_log: VerticalScroll = self.query_one(VerticalScroll)
+        await ride_log.remove_children(RideInfo)
+
+        async for ride_info in self.client.query.fetch_ride_info(rider_id):
+            if ride_info["status"] == "active":
+                ride_tab: TabPane = TabPane(f"Ride №{ride_info['id']}", Static("hi!"))
+                await current_ride_tabs.add_pane(ride_tab)
+            else:
+                new_ride_info_widget = RideInfo(ride_info)
+                await ride_log.mount(new_ride_info_widget, after=1)
+                
+                new_ride_info_widget.scroll_visible()

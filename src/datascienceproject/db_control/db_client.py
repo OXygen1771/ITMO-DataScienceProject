@@ -159,18 +159,31 @@ class DBClient:
                     "rating": 1.23,
                 }
 
-        async def fetch_rider_rides(
-            self, rider_id: int, n: int, offset: int
+        async def fetch_ride_info(
+            self, rider_id: int, n: int = 20, offset: int = 0
         ) -> AsyncGenerator[dict]:
-            """Fetch recent rides for the specified rider"""
+            """Fetch information about the specified rider's rides"""
 
             logger.debug(
-                "Fetching %s(+%s) rides for client with ID: %s", n, offset, rider_id
+                "Fetching %s(+%s) rides for rider with ID: %s", n, offset, rider_id
             )
 
-            # TODO: implement DB
+            # TODO: implement db
 
             async with self.__db_client.connection_cursor_context_manager() as cur:
+                yield {
+                    "id": 1000,
+                    "status": "active",
+                    "origin": (60.000, 60.000),
+                    "destination": (69.420, 69.420),
+                    "created_at": "2025-09-27T14:00:00",
+                    "finished_at": None,
+                    "driver_id": 2001,
+                    "driver_name": "Ryan Gosling",
+                    "price": 123.456,
+                    "vehicle_id": 3000,
+                }
+
                 yield {
                     "id": 1001,
                     "status": "completed",
@@ -181,6 +194,7 @@ class DBClient:
                     "driver_id": 2001,
                     "driver_name": "Ryan Gosling",
                     "price": 10.00,
+                    "vehicle_id": 3000,
                 }
 
                 yield {
@@ -188,11 +202,12 @@ class DBClient:
                     "status": "cancelled",
                     "origin": (59.9248, 59.2494),
                     "destination": (59.2324, 59.234),
-                    "start": "2025-09-26T12:00:00",
-                    "end": "2025-09-26T12:00:10",
+                    "start": "2025-09-26T11:00:00",
+                    "end": "2025-09-26T11:00:10",
                     "driver_id": 2001,
                     "driver_name": "Ryan Gosling",
                     "price": 0.00,
+                    "vehicle_id": 3000,
                 }
 
     def __init__(

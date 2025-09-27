@@ -5,7 +5,7 @@
     grid-columns: 2fr 3fr;
     grid-gutter: 1;
 
-    padding: 1;
+    padding: 1 0;
 }
 
 #rider-right-side-box {
@@ -13,7 +13,7 @@
 }
 
 #rider-ride-info-box {
-    height: 3fr;
+    height: 1fr;
 
     border: round $panel;
     box-sizing: content-box;
@@ -33,7 +33,7 @@
 
     layout: vertical;
 
-    content-align: center middle;
+    content-align: center top;
 }
 
 #rider-person-selector {
@@ -50,6 +50,8 @@
     layout: vertical;
 
     content-align: center middle;
+
+    padding: 1;
 }
 
 #rider-address-box {
@@ -74,28 +76,24 @@
 
 
 # Ride info
-#rider-ride-info-label {
+.rider-ride-info-label {
     height: 1fr;
 
     text-style: bold;
     text-align: center;
 }
 
-#rider-ride-info-text {
+.rider-ride-info-text {
     height: 5fr;
 }
 
 
 # Rides log
 #rider-rides-log-label {
-    height: 1fr;
+    height: auto;
 
     text-style: bold;
     text-align: center;
-}
-
-#rider-rides-log {
-    height: 5fr;
 }
 
 
@@ -109,6 +107,8 @@
 
 #rider-person-info-text {
     height: 5fr;
+
+    padding: 1;
 }
 
 
@@ -133,4 +133,24 @@
     width: 1fr;
 
     padding: 0 1;
+}
+
+
+# Ride info in log
+RideInfo {
+    layout: horizontal;
+}
+
+.rideinfo {
+    padding: 0 1;
+}
+
+
+# Removable attributes
+.no-ride {
+    display: none;
+}
+
+.ride-completed {
+    color: $success;
 }

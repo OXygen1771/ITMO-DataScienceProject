@@ -1,6 +1,7 @@
 # Main window that contains all widgets
-#main-window {
-    padding: 1;
+Screen {
+    height: 100%;
+    width: 100%;
 }
 
 # Status text
@@ -12,4 +13,8 @@
 
 #connection-status.connected {
     color: $success;
+}
+
+.tab {
+    padding: 0 1;
 }
