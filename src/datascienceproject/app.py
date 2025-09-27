@@ -44,7 +44,7 @@ class DBApp(App):
             yield ConnectionStatus(db_client, id="connection-status")
             with TabbedContent(id="all-tabs"):
                 with TabPane("Rider", classes="tab", id="rider-tab"):
-                    yield RiderTab()
+                    yield RiderTab(db_client)
 
                 if os.getenv("USE_LOCAL_DB").lower() == "true":
                     from .tabs import LocalDBTab as LocalDBTab
