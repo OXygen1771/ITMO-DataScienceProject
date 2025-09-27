@@ -10,7 +10,6 @@ from textual.widgets import Button, Select, Static, TextArea
 from ..screens import ConfirmModal
 
 logger = logging.getLogger(__name__)
-logger.setLevel(logging.DEBUG)
 
 
 class SetupDBTab(Static):
