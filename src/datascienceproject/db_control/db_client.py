@@ -52,6 +52,7 @@ class DBClient:
             """
 
             logger.debug("Fetching all table names from the database.")
+            await self.__db_client.connected_event.wait()
 
             async with self.__db_client.connection_cursor_context_manager() as cur:
                 query: SQL = SQL(
@@ -62,7 +63,7 @@ class DBClient:
                       AND table_type = 'BASE TABLE'
                     """
                 )
-                cur.execute(query)
+                await asyncio.to_thread(cur.execute, query)
 
                 async for record in self.desync(cur):
                     yield record[0]
@@ -77,6 +78,7 @@ class DBClient:
             """
 
             logger.debug("Fetching all columns from table: %s", table_name)
+            await self.__db_client.connected_event.wait()
 
             async with self.__db_client.connection_cursor_context_manager() as cur:
                 query: Composed = SQL(
@@ -89,7 +91,7 @@ class DBClient:
                 ).format(
                     table_name=Literal(table_name),
                 )
-                cur.execute(query)
+                await asyncio.to_thread(cur.execute, query)
 
                 async for row in self.desync(cur):
                     yield row[0]
@@ -104,6 +106,7 @@ class DBClient:
             """
 
             logger.debug("Fetching all rows from table: %s", table_name)
+            await self.__db_client.connected_event.wait()
 
             async with self.__db_client.connection_cursor_context_manager() as cur:
                 query: Composed = SQL(
@@ -112,7 +115,7 @@ class DBClient:
                     FROM {table_name}
                     """
                 ).format(table_name=Identifier(table_name))
-                cur.execute(query)
+                await asyncio.to_thread(cur.execute, query)
 
                 logger.debug(
                     "Query executed, now fetching all rows from table: %s", table_name
@@ -128,6 +131,7 @@ class DBClient:
             """
 
             logger.debug("Fetching all clients.")
+            await self.__db_client.connected_event.wait()
 
             # TODO: implement DB
 
@@ -147,6 +151,7 @@ class DBClient:
             """
 
             logger.debug("Fetching info for rider with ID: %s", rider_id)
+            await self.__db_client.connected_event.wait()
 
             # TODO: implement DB
 
@@ -167,6 +172,7 @@ class DBClient:
             logger.debug(
                 "Fetching %s(+%s) rides for rider with ID: %s", n, offset, rider_id
             )
+            await self.__db_client.connected_event.wait()
 
             # TODO: implement db
 
@@ -262,6 +268,7 @@ class DBClient:
         self.query = self.create_query_client()
 
     def create_query_client(self) -> QueryClient:
+        logger.warning("Creating query client")
         return DBClient.QueryClient(self)
 
     @staticmethod

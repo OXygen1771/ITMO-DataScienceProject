@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from textual.app import ComposeResult, on
@@ -36,9 +37,6 @@ class RiderTab(Static):
 
         self.client: DBClient = client
 
-    async def on_mount(self) -> None:
-        self.call_after_refresh(self.action_reload_riders)
-
     def compose(self) -> ComposeResult:
         with Grid(id="rider-window"):
             yield Select(
@@ -67,10 +65,14 @@ class RiderTab(Static):
                 yield Placeholder(id="rider-button-cancel")
 
     async def action_reload_riders(self) -> None:
+        """Action to reload riders in the selector widget"""
+
+        asyncio.create_task(self.reload_all_riders())
+
+    async def reload_all_riders(self) -> None:
         """Populate the selector widget with client names"""
 
         logger.debug("Populating selector options with client names")
-        await self.client.connected_event.wait()
 
         selector: Select = self.query_one(Select)
         options = []

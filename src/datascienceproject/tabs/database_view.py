@@ -87,7 +87,6 @@ class DBViewTab(Static):
         """Create all present tabs and remove excessive tabs upon connecting to the database or changing tabs."""
 
         logger.debug("Creating tabs that are currently in database public schema")
-        await self.client.connected_event.wait()
 
         tabbed_content: TabbedContent = self.query_one(TabbedContent)
         existing_tables: set[str] = set()
