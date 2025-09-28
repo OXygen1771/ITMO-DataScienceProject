@@ -12,7 +12,7 @@ from textual.widgets import (
 )
 
 from ..db_control import DBClient
-from ..widgets import RideInfo
+from ..widgets import RideInfoRecord, RideInfoTab
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -132,14 +132,27 @@ class RiderTab(Static):
         await current_ride_tabs.clear_panes()
 
         ride_log: VerticalScroll = self.query_one(VerticalScroll)
-        await ride_log.remove_children(RideInfo)
+        await ride_log.remove_children(RideInfoRecord)
 
         async for ride_info in self.client.query.fetch_ride_info(rider_id):
             if ride_info["status"] == "active":
-                ride_tab: TabPane = TabPane(f"Ride №{ride_info['id']}", Static("hi!"))
-                await current_ride_tabs.add_pane(ride_tab)
+                await self._create_current_ride_tab(current_ride_tabs, ride_info)
             else:
-                new_ride_info_widget = RideInfo(ride_info)
+                new_ride_info_widget = RideInfoRecord(ride_info)
                 await ride_log.mount(new_ride_info_widget, after=1)
-                
+
                 new_ride_info_widget.scroll_visible()
+
+    async def _create_current_ride_tab(
+        self, tabs: TabbedContent, ride_info: dict
+    ) -> None:
+        """Create a tab for the currently active ride. May be invoked multiple times"""
+
+        logger.debug(f"Creating tab for currently active ride №{ride_info['id']}")
+
+        ride_tab: TabPane = TabPane(
+            f"Ride №{ride_info['id']}",
+            RideInfoTab(ride_info),
+            id=f"tab-{ride_info['id']}",
+        )
+        await tabs.add_pane(ride_tab)

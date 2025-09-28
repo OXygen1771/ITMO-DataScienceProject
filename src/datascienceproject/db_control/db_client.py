@@ -160,7 +160,7 @@ class DBClient:
                 }
 
         async def fetch_ride_info(
-            self, rider_id: int, n: int = 20, offset: int = 0
+            self, rider_id: int, n: int = 10, offset: int = 0
         ) -> AsyncGenerator[dict]:
             """Fetch information about the specified rider's rides"""
 
